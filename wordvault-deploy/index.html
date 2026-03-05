@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WordVault 📖</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Lora:ital,wght@0,600;1,400&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#f4f1eb;--white:#fff;--surface:#faf8f4;--border:#e5dfd4;--border2:#cfc8b8;
+  --ink:#1a1714;--ink2:#6b6050;--ink3:#9e9385;
+  --gold:#c07d2e;--gold-bg:#fdf3e3;--gold-mid:#f5ddb0;
+  --mint:#2e9e70;--mint-bg:#e3f5ed;
+  --sky:#2e6ec0;--sky-bg:#e3edf5;
+  --rose:#c02e4a;--rose-bg:#f5e3e7;
+  --r:14px;--r2:22px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+
+/* ─── LOADING ─── */
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:16px;}
+.spin{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ld-txt{font-size:14px;font-weight:700;color:var(--ink2);}
+
+/* ─── SCREENS ─── */
+.screen{display:none;min-height:100vh;}
+.screen.on{display:flex;}
+
+/* ═══ LOGIN ═══ */
+#s-login{align-items:center;justify-content:center;background:linear-gradient(150deg,#fdf6e8 0%,#e8f0fd 100%);padding:24px;}
+.lc{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);padding:44px 40px;width:100%;max-width:420px;box-shadow:0 16px 48px rgba(0,0,0,.09);animation:up .3s ease;}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.lc-logo{font-family:'Lora',serif;font-size:28px;color:var(--gold);text-align:center;}
+.lc-sub{text-align:center;font-size:13px;color:var(--ink2);margin-top:4px;margin-bottom:28px;}
+.tab-row{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:10px;padding:3px;gap:3px;margin-bottom:24px;}
+.tab{padding:9px;border-radius:8px;text-align:center;cursor:pointer;font-size:13px;font-weight:800;color:var(--ink2);border:none;background:transparent;font-family:'Nunito',sans-serif;transition:all .15s;}
+.tab.on{background:var(--white);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.role-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.role-opt{padding:14px 10px;border-radius:12px;border:2px solid var(--border);text-align:center;cursor:pointer;transition:all .15s;background:var(--surface);}
+.role-opt.on{border-color:var(--gold);background:var(--gold-bg);}
+.role-opt-icon{font-size:28px;margin-bottom:4px;}
+.role-opt-label{font-size:12px;font-weight:800;color:var(--ink);}
+.fl{margin-bottom:14px;}
+.lb{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--ink2);margin-bottom:6px;}
+.inp{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:9px;padding:12px 14px;font-size:14px;font-family:'Nunito',sans-serif;color:var(--ink);outline:none;transition:border-color .15s;}
+.inp:focus{border-color:var(--gold);}
+.inp::placeholder{color:var(--ink3);}
+.inp-hint{font-size:11px;color:var(--ink3);margin-top:5px;font-weight:600;line-height:1.4;}
+.btn-main{width:100%;padding:14px;border-radius:11px;border:none;background:var(--gold);color:#fff;font-size:15px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:all .15s;margin-top:6px;}
+.btn-main:hover{background:#a86820;transform:translateY(-1px);box-shadow:0 5px 18px rgba(192,125,46,.3);}
+.auth-switch{text-align:center;margin-top:16px;font-size:13px;color:var(--ink2);}
+.auth-switch a{color:var(--sky);font-weight:800;cursor:pointer;}
+.err{background:var(--rose-bg);color:var(--rose);border-radius:8px;padding:10px 14px;font-size:13px;font-weight:700;margin-bottom:14px;display:none;}
+
+/* ═══ APP ═══ */
+#s-app{flex-direction:row;}
+.sb{width:218px;min-height:100vh;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 0;flex-shrink:0;}
+.sb-logo{padding:0 18px 20px;border-bottom:1px solid var(--border);}
+.sb-logo-t{font-family:'Lora',serif;font-size:21px;color:var(--gold);}
+.sb-user{display:flex;align-items:center;gap:9px;margin:12px 10px 0;padding:12px 11px;border-radius:12px;background:var(--gold-bg);}
+.sb-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.sb-un{font-size:13px;font-weight:800;color:var(--ink);}
+.sb-ur{font-size:11px;color:var(--ink2);font-weight:600;}
+.sb-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;}
+.sb-sec{font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--border2);padding:10px 8px 5px;}
+.sbi{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink2);transition:all .12s;border:none;background:transparent;font-family:'Nunito',sans-serif;width:100%;text-align:left;}
+.sbi:hover{background:var(--bg);color:var(--ink);}
+.sbi.on{background:var(--gold-bg);color:var(--gold);}
+.sbi-icon{font-size:16px;width:18px;text-align:center;}
+.sbi-badge{margin-left:auto;background:var(--rose);color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:8px;}
+.sb-pts{margin:0 10px 10px;background:linear-gradient(135deg,var(--gold) 0%,#d99040 100%);border-radius:13px;padding:14px 16px;color:#fff;}
+.sb-pts-lbl{font-size:11px;font-weight:700;opacity:.8;margin-bottom:2px;}
+.sb-pts-val{font-size:26px;font-weight:900;font-family:'Lora',serif;}
+.sb-pts-won{font-size:12px;opacity:.75;margin-top:1px;}
+.sb-pts-today{font-size:11px;opacity:.7;margin-top:3px;}
+.sb-out{margin:0 10px;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink2);transition:all .12s;border:none;background:transparent;font-family:'Nunito',sans-serif;width:calc(100% - 20px);}
+.sb-out:hover{background:var(--rose-bg);color:var(--rose);}
+
+/* MAIN */
+.main{flex:1;padding:32px 36px;overflow-y:auto;min-height:100vh;max-width:calc(100vw - 218px);}
+.pg{display:none;animation:up .22s ease;}
+.pg.on{display:block;}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;gap:16px;}
+.pg-title{font-family:'Lora',serif;font-size:28px;color:var(--ink);letter-spacing:-.4px;}
+.pg-sub{font-size:13px;color:var(--ink2);margin-top:3px;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;border:none;cursor:pointer;font-size:13px;font-weight:800;font-family:'Nunito',sans-serif;transition:all .14s;}
+.btn-gold{background:var(--gold);color:#fff;}
+.btn-gold:hover{background:#a86820;transform:translateY(-1px);}
+.btn-ghost{background:var(--white);color:var(--ink);border:1.5px solid var(--border2);}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);}
+.btn-mint{background:var(--mint);color:#fff;}
+.btn-mint:hover{background:#268057;}
+.btn-rose{background:var(--rose-bg);color:var(--rose);border:1.5px solid rgba(192,46,74,.2);}
+.btn-rose:hover{background:rgba(192,46,74,.15);}
+
+/* STAT CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.sc{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);padding:20px 22px;transition:transform .14s;}
+.sc:hover{transform:translateY(-2px);}
+.sc-ico{font-size:24px;margin-bottom:10px;}
+.sc-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--ink2);margin-bottom:4px;}
+.sc-val{font-family:'Lora',serif;font-size:34px;color:var(--ink);}
+.sc-sub{font-size:11px;color:var(--ink3);margin-top:2px;font-weight:600;}
+
+/* TABLE */
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;}
+.sec-t{font-size:15px;font-weight:800;}
+.tbl{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;}
+.tbl-hd{display:grid;padding:12px 18px;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--border);background:var(--surface);}
+.tbl-row{display:grid;padding:12px 18px;font-size:13px;border-bottom:1px solid var(--border);align-items:center;transition:background .1s;}
+.tbl-row:last-child{border:none;}
+.tbl-row:hover{background:var(--gold-bg);}
+.tw-en{font-weight:800;}
+.tw-ko{color:var(--ink2);font-weight:600;}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;}
+.b-e{background:var(--mint-bg);color:var(--mint);}
+.b-m{background:var(--gold-bg);color:var(--gold);}
+.b-h{background:var(--rose-bg);color:var(--rose);}
+.stars{display:flex;gap:1px;}
+.star{font-size:12px;color:#ddd;}
+.star.on{color:#f5b530;}
+.row-acts{display:flex;gap:4px;opacity:0;transition:opacity .1s;}
+.tbl-row:hover .row-acts{opacity:1;}
+.ibtn{width:26px;height:26px;border-radius:6px;border:none;background:var(--bg);color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;transition:all .1s;}
+.ibtn:hover{background:var(--border2);color:var(--ink);}
+
+/* WORD TABLE specific cols */
+.wt-hd{grid-template-columns:32px 1fr 1fr 80px 75px 60px;}
+.wt-row{grid-template-columns:32px 1fr 1fr 80px 75px 60px;}
+.wt-num{font-size:11px;color:var(--ink3);font-weight:700;}
+
+/* SEARCH BAR */
+.search-wrap{display:flex;align-items:center;gap:3px;background:var(--bg);border:1.5px solid var(--border);border-radius:9px;padding:2px 12px;width:220px;}
+.search-wrap:focus-within{border-color:var(--gold);}
+.search-ico{font-size:14px;color:var(--ink3);}
+.search-inp{border:none;background:transparent;outline:none;font-size:13px;font-family:'Nunito',sans-serif;color:var(--ink);padding:7px 4px;width:100%;}
+.search-inp::placeholder{color:var(--ink3);}
+
+/* FLASHCARD */
+.fc-area{display:flex;flex-direction:column;align-items:center;padding:8px 0;}
+.fc-prog-w{width:100%;max-width:540px;background:var(--border);height:5px;border-radius:5px;margin-bottom:28px;overflow:hidden;}
+.fc-prog-f{height:100%;background:linear-gradient(90deg,var(--gold),#d99040);border-radius:5px;transition:width .4s ease;}
+.fc-cnt{font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:18px;}
+.fc-pts-today{font-size:13px;font-weight:800;color:var(--gold);background:var(--gold-bg);padding:5px 14px;border-radius:20px;margin-bottom:18px;}
+.flip-w{width:520px;height:280px;perspective:1100px;cursor:pointer;margin-bottom:28px;}
+.flip-in{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.23,1,.32,1);}
+.flip-in.flipped{transform:rotateY(180deg);}
+.flip-f,.flip-b{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px;border:1.5px solid var(--border);}
+.flip-f{background:var(--white);box-shadow:0 10px 36px rgba(0,0,0,.07);}
+.flip-b{background:linear-gradient(135deg,#e6f5ee,#edf8f3);transform:rotateY(180deg);box-shadow:0 10px 36px rgba(0,0,0,.07);}
+.fc-lbl{font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink2);margin-bottom:12px;}
+.fc-word{font-family:'Lora',serif;font-size:48px;color:var(--ink);letter-spacing:-.8px;}
+.fc-ph{font-size:14px;color:var(--ink2);font-style:italic;margin-top:6px;}
+.fc-hint{font-size:12px;color:var(--ink3);margin-top:16px;font-weight:600;}
+.fc-mean{font-family:'Lora',serif;font-size:40px;color:var(--mint);}
+.fc-ex{font-size:13px;color:var(--ink2);font-style:italic;margin-top:12px;text-align:center;max-width:360px;line-height:1.6;}
+.fc-btns{display:flex;gap:12px;}
+.fcb{display:flex;flex-direction:column;align-items:center;gap:6px;padding:13px 24px;border-radius:14px;border:2px solid var(--border);cursor:pointer;font-size:12px;font-weight:800;font-family:'Nunito',sans-serif;transition:all .14s;min-width:110px;background:var(--white);}
+.fcb:hover{transform:translateY(-2px);}
+.fcb-ico{font-size:20px;}
+.fcb-again{border-color:var(--rose-bg);color:var(--rose);}
+.fcb-again:hover{background:var(--rose-bg);}
+.fcb-hard{border-color:var(--gold-mid);color:var(--gold);}
+.fcb-hard:hover{background:var(--gold-bg);}
+.fcb-good{border-color:#b8e8d0;color:var(--mint);}
+.fcb-good:hover{background:var(--mint-bg);}
+.fc-skip{background:none;border:none;font-size:12px;color:var(--ink2);font-weight:700;cursor:pointer;padding:7px 14px;border-radius:8px;font-family:'Nunito',sans-serif;margin-top:10px;transition:background .1s;}
+.fc-skip:hover{background:var(--border);}
+
+/* QUIZ */
+.quiz-wrap{max-width:600px;margin:0 auto;}
+.dlbar{display:flex;align-items:center;gap:14px;background:var(--white);border:1px solid var(--border);border-radius:13px;padding:13px 18px;margin-bottom:20px;}
+.dlbar-lbl{font-size:12px;font-weight:800;color:var(--ink2);}
+.dl-dots{display:flex;gap:7px;}
+.dl-dot{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--ink2);transition:all .3s;}
+.dl-dot.done{background:var(--gold);border-color:var(--gold);color:#fff;}
+.dl-dot.right{background:var(--mint);border-color:var(--mint);color:#fff;}
+.dl-dot.wrong{background:var(--rose);border-color:var(--rose);color:#fff;}
+.dl-remain{margin-left:auto;font-size:12px;color:var(--ink2);font-weight:800;}
+.quiz-done-card{background:linear-gradient(135deg,var(--gold) 0%,#d99040 100%);border-radius:var(--r2);padding:48px;text-align:center;color:#fff;display:none;}
+.qdc-t{font-family:'Lora',serif;font-size:32px;margin-bottom:8px;}
+.qdc-s{font-size:15px;opacity:.85;margin-bottom:24px;}
+.qdc-pts{font-size:48px;font-weight:900;font-family:'Lora',serif;margin:12px 0 4px;}
+.qdc-won{font-size:16px;opacity:.8;}
+.qcard{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);padding:44px 36px;text-align:center;margin-bottom:20px;box-shadow:0 4px 18px rgba(0,0,0,.05);}
+.qq-n{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink2);margin-bottom:14px;}
+.qq-w{font-family:'Lora',serif;font-size:52px;color:var(--ink);letter-spacing:-.8px;margin-bottom:6px;}
+.qq-ph{font-size:14px;color:var(--ink2);font-style:italic;}
+.qq-prompt{font-size:13px;color:var(--ink2);font-weight:700;margin-top:14px;}
+.q-fb{text-align:center;font-size:18px;font-weight:800;padding:12px;border-radius:11px;margin-bottom:14px;display:none;}
+.q-fb.good{background:var(--mint-bg);color:var(--mint);}
+.q-fb.bad{background:var(--rose-bg);color:var(--rose);}
+.q-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.qopt{background:var(--white);border:2px solid var(--border);border-radius:12px;padding:17px 20px;text-align:center;cursor:pointer;font-size:15px;font-weight:700;color:var(--ink);font-family:'Nunito',sans-serif;transition:all .14s;}
+.qopt:hover{border-color:var(--gold);background:var(--gold-bg);}
+.qopt.ok{border-color:var(--mint);background:var(--mint-bg);color:var(--mint);pointer-events:none;}
+.qopt.no{border-color:var(--rose);background:var(--rose-bg);color:var(--rose);pointer-events:none;}
+.qopt.rev{border-color:var(--mint);background:var(--mint-bg);color:var(--mint);pointer-events:none;}
+
+/* POINT MANAGEMENT (parent) */
+.child-pts-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);padding:22px 24px;margin-bottom:16px;}
+.cpc-top{display:flex;align-items:center;gap:16px;margin-bottom:18px;}
+.cpc-av{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--gold-bg);}
+.cpc-name{font-size:17px;font-weight:800;}
+.cpc-pts{font-size:13px;color:var(--ink2);margin-top:2px;}
+.cpc-add{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.pts-inp{width:90px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:14px;font-family:'Nunito',sans-serif;color:var(--ink);outline:none;text-align:center;font-weight:800;}
+.pts-inp:focus{border-color:var(--gold);}
+.reason-inp{flex:1;min-width:140px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:'Nunito',sans-serif;color:var(--ink);outline:none;}
+.reason-inp:focus{border-color:var(--gold);}
+.reason-inp::placeholder{color:var(--ink3);}
+
+/* POINT HISTORY TABLE */
+.pt-hd{grid-template-columns:120px 1fr 70px 80px 100px;}
+.pt-row{grid-template-columns:120px 1fr 70px 80px 100px;}
+.pt-pts{font-weight:800;}
+.pt-pts.pos{color:var(--mint);}
+.pt-pts.neg{color:var(--rose);}
+.pt-won{font-size:12px;color:var(--ink2);font-weight:700;}
+.pt-src{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800;}
+.src-quiz{background:var(--sky-bg);color:var(--sky);}
+.src-fc{background:var(--mint-bg);color:var(--mint);}
+.src-manual{background:var(--gold-bg);color:var(--gold);}
+
+/* MY POINTS (child) */
+.pts-hero{background:linear-gradient(135deg,var(--gold) 0%,#d99040 100%);border-radius:var(--r2);padding:32px 36px;color:#fff;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;}
+.ph-left{}
+.ph-lbl{font-size:12px;font-weight:700;opacity:.8;margin-bottom:4px;}
+.ph-pts{font-family:'Lora',serif;font-size:56px;font-weight:600;}
+.ph-won{font-size:18px;opacity:.85;margin-top:4px;}
+.ph-right{text-align:right;}
+.ph-today-lbl{font-size:12px;opacity:.7;}
+.ph-today-val{font-size:28px;font-weight:900;}
+
+/* FAMILY OVERVIEW (parent) */
+.fam-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px;}
+.child-ov-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);padding:22px;cursor:pointer;transition:all .14s;}
+.child-ov-card:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.07);}
+.coc-top{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+.coc-av{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;}
+.coc-name{font-size:16px;font-weight:800;}
+.coc-sub{font-size:12px;color:var(--ink2);margin-top:2px;}
+.coc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.cos{background:var(--bg);border-radius:9px;padding:10px;text-align:center;}
+.cos-val{font-size:20px;font-weight:900;font-family:'Lora',serif;}
+.cos-lbl{font-size:10px;color:var(--ink2);font-weight:700;margin-top:2px;}
+.coc-bar-w{background:var(--border);height:5px;border-radius:5px;overflow:hidden;}
+.coc-bar{height:100%;border-radius:5px;}
+.family-code-box{background:var(--sky-bg);border:1.5px solid rgba(46,110,192,.2);border-radius:13px;padding:16px 20px;margin-bottom:24px;display:flex;align-items:center;gap:16px;}
+.fcb-icon{font-size:24px;}
+.fcb-title{font-size:13px;font-weight:800;color:var(--ink);margin-bottom:3px;}
+.fcb-code{font-family:'Courier New',monospace;font-size:13px;color:var(--sky);font-weight:700;word-break:break-all;}
+.copy-btn{margin-left:auto;padding:7px 14px;border-radius:8px;border:1.5px solid rgba(46,110,192,.3);background:transparent;color:var(--sky);font-size:12px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;white-space:nowrap;}
+.copy-btn:hover{background:var(--sky-bg);}
+
+/* WORD ADD FORM (parent) */
+.add-form{background:var(--white);border:1px solid var(--border);border-radius:var(--r2);padding:32px;max-width:520px;}
+.form-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%236b6050' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px;}
+
+/* EXPANDABLE STAT CARD */
+.sc{cursor:pointer;position:relative;}
+.sc.active{border-color:var(--gold);background:var(--gold-bg);}
+.sc-arrow{position:absolute;top:14px;right:16px;font-size:12px;color:var(--ink3);transition:transform .2s;}
+.sc.active .sc-arrow{transform:rotate(180deg);color:var(--gold);}
+.sc-click-hint{font-size:10px;color:var(--ink3);font-weight:700;margin-top:6px;}
+
+/* DETAIL PANEL */
+.fam-detail-panel{
+  background:var(--white);
+  border:1.5px solid var(--gold-mid);
+  border-radius:var(--r2);
+  overflow:hidden;
+  margin-bottom:20px;
+  animation:up .2s ease;
+}
+.fdp-header{
+  background:var(--gold-bg);
+  padding:14px 20px;
+  border-bottom:1px solid var(--gold-mid);
+  display:flex;align-items:center;gap:10px;
+}
+.fdp-title{font-size:14px;font-weight:800;color:var(--ink);}
+.fdp-close{margin-left:auto;background:none;border:none;font-size:16px;cursor:pointer;color:var(--ink2);padding:2px 6px;border-radius:6px;}
+.fdp-close:hover{background:var(--gold-mid);}
+.fdp-rows{padding:6px 0;}
+.fdp-row{
+  display:flex;align-items:center;gap:16px;
+  padding:13px 20px;
+  border-bottom:1px solid var(--border);
+  transition:background .1s;
+}
+.fdp-row:last-child{border:none;}
+.fdp-row:hover{background:var(--bg);}
+.fdp-av{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--bg);flex-shrink:0;}
+.fdp-name{font-size:14px;font-weight:800;color:var(--ink);min-width:80px;}
+.fdp-bar-wrap{flex:1;background:var(--border);height:8px;border-radius:8px;overflow:hidden;max-width:200px;}
+.fdp-bar{height:100%;border-radius:8px;transition:width .5s ease;}
+.fdp-val{font-size:15px;font-weight:900;font-family:'Lora',serif;min-width:60px;text-align:right;}
+.fdp-won{font-size:12px;color:var(--ink2);font-weight:700;}
+
+.empty-ico{font-size:40px;margin-bottom:12px;}
+.empty-t{font-size:15px;font-weight:800;color:var(--ink2);margin-bottom:6px;}
+.empty-s{font-size:13px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:9px;box-shadow:0 6px 24px rgba(0,0,0,.22);z-index:500;transform:translateY(70px);opacity:0;transition:all .28s cubic-bezier(.23,1,.32,1);}
+.toast.on{transform:none;opacity:1;}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading"><div class="spin"></div><div class="ld-txt">WordVault 로딩 중...</div></div>
+
+<!-- ════════════ SETUP (최초 1회) ════════════ -->
+<div id="s-setup" class="screen" style="align-items:center;justify-content:center;background:linear-gradient(150deg,#fdf6e8,#e8f0fd);padding:24px;">
+  <div style="background:#fff;border-radius:24px;padding:44px 40px;max-width:520px;width:100%;box-shadow:0 16px 48px rgba(0,0,0,.09);animation:up .3s ease;">
+    <div style="font-size:40px;text-align:center;margin-bottom:12px;">🛠️</div>
+    <div style="font-family:'Lora',serif;font-size:24px;text-align:center;color:var(--ink);margin-bottom:6px;">최초 설정이 필요해요</div>
+    <div style="font-size:13px;color:var(--ink2);text-align:center;margin-bottom:28px;line-height:1.6;">Supabase에 테이블을 한 번만 만들면 돼요.<br>아래 SQL을 복사하고, Supabase 편집기에 붙여넣기 후 실행하세요.</div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+      <div style="display:flex;gap:10px;">
+        <div style="flex:1;background:var(--sky-bg);border:1.5px solid rgba(46,110,192,.2);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:12px;">
+          <span style="font-size:22px;">1️⃣</span>
+          <div><div style="font-size:13px;font-weight:800;">SQL 복사</div><div style="font-size:11px;color:var(--ink2);">아래 버튼을 클릭하세요</div></div>
+        </div>
+        <div style="flex:1;background:var(--gold-bg);border:1.5px solid var(--gold-mid);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:12px;">
+          <span style="font-size:22px;">2️⃣</span>
+          <div><div style="font-size:13px;font-weight:800;">Supabase 열기</div><div style="font-size:11px;color:var(--ink2);">SQL 편집기로 이동</div></div>
+        </div>
+      </div>
+      <div style="background:var(--mint-bg);border:1.5px solid rgba(46,158,112,.2);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:12px;">
+        <span style="font-size:22px;">3️⃣</span>
+        <div><div style="font-size:13px;font-weight:800;">붙여넣기 후 실행 (▶)</div><div style="font-size:11px;color:var(--ink2);">그 다음 아래 "설정 완료" 버튼 클릭</div></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <button onclick="copySetupSQL()" style="flex:1;padding:13px;border-radius:11px;border:none;background:var(--sky);color:#fff;font-size:14px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:all .15s;" onmouseover="this.style.background='#1a5aad'" onmouseout="this.style.background='var(--sky)'">
+        📋 SQL 복사
+      </button>
+      <a href="https://supabase.com/dashboard" target="_blank" style="flex:1;padding:13px;border-radius:11px;border:1.5px solid var(--border2);background:#fff;color:var(--ink);font-size:14px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">
+        🔗 Supabase 열기
+      </a>
+    </div>
+
+    <button onclick="checkSetupDone()" style="width:100%;padding:13px;border-radius:11px;border:none;background:var(--gold);color:#fff;font-size:14px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:all .15s;" onmouseover="this.style.background='#a86820'" onmouseout="this.style.background='var(--gold)'">
+      ✅ 설정 완료 — 앱 시작하기
+    </button>
+    <div id="setup-err" style="display:none;margin-top:12px;text-align:center;font-size:12px;color:var(--rose);font-weight:700;"></div>
+  </div>
+</div>
+
+<div id="s-login" class="screen">
+<div class="lc">
+  <div class="lc-logo">📖 WordVault</div>
+  <div class="lc-sub">가족과 함께 영단어를 외워요 · 1pt = 10원</div>
+
+  <div class="tab-row">
+    <button class="tab on" id="tab-login" onclick="switchAuth('login')">로그인</button>
+    <button class="tab" id="tab-signup" onclick="switchAuth('signup')">회원가입</button>
+  </div>
+
+  <div class="err" id="auth-err"></div>
+
+  <!-- LOGIN FORM -->
+  <div id="form-login">
+    <div class="fl"><label class="lb">이메일</label><input class="inp" type="email" id="l-email" placeholder="email@example.com"/></div>
+    <div class="fl"><label class="lb">비밀번호</label><input class="inp" type="password" id="l-pw" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <button class="btn-main" onclick="doLogin()">로그인</button>
+  </div>
+
+  <!-- SIGNUP FORM -->
+  <div id="form-signup" style="display:none;">
+    <div class="fl"><label class="lb">역할 선택</label>
+      <div class="role-row">
+        <div class="role-opt on" id="ro-parent" onclick="pickRole('parent')">
+          <div class="role-opt-icon">👨‍👩‍👧</div>
+          <div class="role-opt-label">부모님</div>
+        </div>
+        <div class="role-opt" id="ro-child" onclick="pickRole('child')">
+          <div class="role-opt-icon">🧒</div>
+          <div class="role-opt-label">자녀 (학생)</div>
+        </div>
+      </div>
+    </div>
+    <div class="fl"><label class="lb">이름</label><input class="inp" id="s-name" placeholder="홍길동"/></div>
+    <div class="fl"><label class="lb">이메일</label><input class="inp" type="email" id="s-email" placeholder="email@example.com"/></div>
+    <div class="fl"><label class="lb">비밀번호</label><input class="inp" type="password" id="s-pw" placeholder="6자 이상"/></div>
+    <div class="fl" id="fl-fcode" style="display:none;">
+      <label class="lb">가족 코드 (부모님께 받은 코드)</label>
+      <input class="inp" id="s-fcode" placeholder="부모님 계정의 가족 코드"/>
+      <div class="inp-hint">* 부모님이 앱에 가입하면 가족 코드를 알려드려요. 코드를 입력하면 같은 가족으로 연결됩니다.</div>
+    </div>
+    <div class="fl"><label class="lb">이모지 (선택)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="emoji-row">
+        <span class="emoji-pick on" onclick="pickEmoji(this,'🧒')">🧒</span>
+        <span class="emoji-pick" onclick="pickEmoji(this,'👧')">👧</span>
+        <span class="emoji-pick" onclick="pickEmoji(this,'👦')">👦</span>
+        <span class="emoji-pick" onclick="pickEmoji(this,'👨')">👨</span>
+        <span class="emoji-pick" onclick="pickEmoji(this,'👩')">👩</span>
+        <span class="emoji-pick" onclick="pickEmoji(this,'🧑')">🧑</span>
+      </div>
+    </div>
+    <button class="btn-main" onclick="doSignup()">회원가입</button>
+  </div>
+
+  <div class="auth-switch" id="auth-switch">
+    계정이 없으신가요? <a onclick="switchAuth('signup')">회원가입 →</a>
+  </div>
+</div>
+</div>
+
+<style>
+.emoji-pick{font-size:24px;cursor:pointer;padding:6px 8px;border-radius:8px;border:2px solid transparent;transition:all .1s;user-select:none;}
+.emoji-pick.on{border-color:var(--gold);background:var(--gold-bg);}
+.emoji-pick:hover{background:var(--bg);}
+</style>
+
+<!-- ════════════ APP ════════════ -->
+<div id="s-app" class="screen">
+
+<!-- SIDEBAR -->
+<aside class="sb" id="sidebar">
+  <div class="sb-logo"><div class="sb-logo-t">📖 WordVault</div></div>
+  <div class="sb-user">
+    <div class="sb-av" id="sb-av">🧒</div>
+    <div><div class="sb-un" id="sb-un">이름</div><div class="sb-ur" id="sb-ur">학생</div></div>
+  </div>
+  <nav class="sb-nav" id="sb-nav"></nav>
+  <div class="sb-pts" id="sb-pts-box">
+    <div class="sb-pts-lbl">🏆 내 포인트</div>
+    <div class="sb-pts-val" id="sb-pts-val">0</div>
+    <div class="sb-pts-won" id="sb-pts-won">= 0원</div>
+    <div class="sb-pts-today" id="sb-pts-today">오늘 +0pts 획득</div>
+  </div>
+  <button class="sb-out" onclick="doLogout()">🚪 로그아웃</button>
+</aside>
+
+<!-- MAIN -->
+<main class="main" id="main">
+
+<!-- ── CHILD: DASHBOARD ── -->
+<div class="pg" id="pg-dashboard">
+  <div class="topbar">
+    <div><div class="pg-title">안녕하세요, <span id="dash-uname">님</span>! 👋</div><div class="pg-sub">오늘도 단어를 공부해볼까요?</div></div>
+  </div>
+  <div class="stat-grid">
+    <div class="sc"><div class="sc-ico">📚</div><div class="sc-lbl">가족 단어 수</div><div class="sc-val" id="d-word-cnt">0</div><div class="sc-sub">부모님이 추가한 단어</div></div>
+    <div class="sc"><div class="sc-ico">🎯</div><div class="sc-lbl">오늘 퀴즈</div><div class="sc-val" id="d-quiz-done">0</div><div class="sc-sub">최대 5회/일</div></div>
+    <div class="sc"><div class="sc-ico">🃏</div><div class="sc-lbl">플래시카드 포인트</div><div class="sc-val" id="d-fc-pts" style="color:var(--gold)">0</div><div class="sc-sub">오늘 최대 15pts</div></div>
+    <div class="sc"><div class="sc-ico">🏆</div><div class="sc-lbl">총 포인트</div><div class="sc-val" id="d-total-pts" style="color:var(--gold)">0</div><div class="sc-sub" id="d-won-val">= 0원</div></div>
+  </div>
+  <div class="sec-hd"><div class="sec-t">단어 목록 (부모님이 추가한 단어)</div></div>
+  <div class="tbl" id="dash-word-tbl"></div>
+</div>
+
+<!-- ── CHILD: FLASHCARD ── -->
+<div class="pg" id="pg-flash">
+  <div class="topbar">
+    <div><div class="pg-title">플래시카드 🃏</div><div class="pg-sub">카드를 클릭해서 뒤집어보세요 · 하루 최대 15pts</div></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-ghost" onclick="shuffleFC()">🔀 섞기</button>
+      <button class="btn btn-ghost" onclick="initFC()">↺ 처음부터</button>
+    </div>
+  </div>
+  <div class="fc-area">
+    <div class="fc-pts-today" id="fc-pts-badge">오늘 플래시카드 포인트: 0 / 15pts</div>
+    <div class="fc-prog-w"><div class="fc-prog-f" id="fc-prog" style="width:0%"></div></div>
+    <div class="fc-cnt" id="fc-cnt">- / -</div>
+    <div class="flip-w" onclick="flipFC()">
+      <div class="flip-in" id="fc-flip">
+        <div class="flip-f">
+          <div class="fc-lbl">영어</div>
+          <div class="fc-word" id="fc-word">-</div>
+          <div class="fc-ph" id="fc-ph"></div>
+          <div class="fc-hint">👆 클릭하면 뜻이 보여요</div>
+        </div>
+        <div class="flip-b">
+          <div class="fc-lbl">한국어</div>
+          <div class="fc-mean" id="fc-mean">-</div>
+          <div class="fc-ex" id="fc-ex"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fc-btns" id="fc-btns" style="display:none;">
+      <button class="fcb fcb-again" onclick="fcNext('again')"><span class="fcb-ico">😵</span>다시</button>
+      <button class="fcb fcb-hard" onclick="fcNext('hard')"><span class="fcb-ico">😅</span>어려워 (+1pt)</button>
+      <button class="fcb fcb-good" onclick="fcNext('good')"><span class="fcb-ico">😊</span>알았어! (+3pt)</button>
+    </div>
+    <button class="fc-skip" id="fc-skip-btn" onclick="fcNext('skip')">다음 →</button>
+  </div>
+</div>
+
+<!-- ── CHILD: QUIZ ── -->
+<div class="pg" id="pg-quiz">
+  <div class="topbar">
+    <div><div class="pg-title">퀴즈 🎯</div><div class="pg-sub">하루 최대 5문제 · 정답 +3pts</div></div>
+  </div>
+  <div class="quiz-wrap">
+    <div class="dlbar">
+      <div class="dlbar-lbl">오늘 퀴즈</div>
+      <div class="dl-dots" id="dl-dots"></div>
+      <div class="dl-remain" id="dl-remain">남은 횟수: 5회</div>
+    </div>
+    <div class="quiz-done-card" id="quiz-done-card">
+      <div class="qdc-t">🎉 오늘의 퀴즈 완료!</div>
+      <div class="qdc-s">내일 다시 도전해봐요</div>
+      <div class="qdc-pts" id="qdc-pts">+0pts</div>
+      <div class="qdc-won" id="qdc-won">= 0원</div>
+      <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.4);margin-top:20px;" onclick="navTo('dashboard')">대시보드로 →</button>
+    </div>
+    <div id="quiz-active">
+      <div class="qcard">
+        <div class="qq-n" id="qq-n">문제 - / 5</div>
+        <div class="qq-w" id="qq-w">-</div>
+        <div class="qq-ph" id="qq-ph"></div>
+        <div class="qq-prompt">이 단어의 한국어 뜻은?</div>
+      </div>
+      <div class="q-fb" id="q-fb"></div>
+      <div class="q-opts" id="q-opts"></div>
+      <div style="text-align:center;"><button class="btn btn-ghost" id="q-next-btn" onclick="quizNextQ()" style="display:none;min-width:150px;">다음 문제 →</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CHILD: MY POINTS ── -->
+<div class="pg" id="pg-mypts">
+  <div class="topbar">
+    <div><div class="pg-title">내 포인트 💰</div><div class="pg-sub">1포인트 = 10원</div></div>
+  </div>
+  <div class="pts-hero">
+    <div class="ph-left">
+      <div class="ph-lbl">총 포인트</div>
+      <div class="ph-pts" id="mph-total">0</div>
+      <div class="ph-won" id="mph-won">= 0원</div>
+    </div>
+    <div class="ph-right">
+      <div class="ph-today-lbl">오늘 획득</div>
+      <div class="ph-today-val" id="mph-today">+0pts</div>
+    </div>
+  </div>
+  <div class="sec-hd"><div class="sec-t">포인트 내역</div></div>
+  <div class="tbl" id="mypts-tbl"></div>
+</div>
+
+<!-- ── PARENT: FAMILY OVERVIEW ── -->
+<div class="pg" id="pg-family">
+  <div class="topbar">
+    <div><div class="pg-title">우리 가족 현황 👨‍👩‍👧</div><div class="pg-sub">카드를 클릭하면 자녀별 상세 내역을 볼 수 있어요</div></div>
+    <button class="btn btn-ghost" onclick="loadFamily()">🔄 새로고침</button>
+  </div>
+  <div class="family-code-box">
+    <div class="fcb-icon">🔑</div>
+    <div>
+      <div class="fcb-title">가족 코드 (자녀에게 알려주세요)</div>
+      <div class="fcb-code" id="family-code-display">불러오는 중...</div>
+    </div>
+    <button class="copy-btn" onclick="copyFamilyCode()">복사</button>
+  </div>
+  <!-- 클릭 가능한 통계 카드 4개 -->
+  <div class="stat-grid" id="fam-stat-grid" style="margin-bottom:20px;"></div>
+  <!-- 펼쳐지는 상세 패널 -->
+  <div id="fam-detail-panel"></div>
+  <!-- 자녀별 카드 -->
+  <div class="sec-hd" style="margin-top:8px;"><div class="sec-t">자녀별 카드</div></div>
+  <div class="fam-grid" id="fam-grid"><div class="empty"><div class="empty-ico">🧒</div><div class="empty-t">아직 연결된 자녀가 없습니다</div><div class="empty-s">자녀에게 가족 코드를 알려주세요</div></div></div>
+</div>
+
+<!-- ── PARENT: WORD MANAGEMENT ── -->
+<div class="pg" id="pg-words">
+  <div class="topbar">
+    <div><div class="pg-title">단어 관리 📚</div><div class="pg-sub" id="word-sub">단어를 추가하고 관리하세요</div></div>
+  </div>
+
+  <!-- ADD FORM -->
+  <div class="add-form" style="margin-bottom:24px;">
+    <div style="font-size:15px;font-weight:800;margin-bottom:18px;">새 단어 추가</div>
+    <div class="form-2col">
+      <div class="fl" style="margin:0;"><label class="lb">영어 단어</label><input class="inp" id="w-en" placeholder="resilient"/></div>
+      <div class="fl" style="margin:0;"><label class="lb">한국어 뜻</label><input class="inp" id="w-ko" placeholder="회복력 있는"/></div>
+    </div>
+    <div class="form-2col" style="margin-top:12px;">
+      <div class="fl" style="margin:0;"><label class="lb">발음 기호 (선택)</label><input class="inp" id="w-ph" placeholder="/rɪˈzɪl.i.ənt/"/></div>
+      <div class="fl" style="margin:0;"><label class="lb">난이도</label><select class="inp" id="w-diff"><option value="easy">쉬움</option><option value="medium" selected>보통</option><option value="hard">어려움</option></select></div>
+    </div>
+    <div class="fl" style="margin-top:12px;"><label class="lb">예문 (선택)</label><input class="inp" id="w-ex" placeholder="She is resilient and never gives up."/></div>
+    <button class="btn btn-gold" style="margin-top:4px;" onclick="addWord()">＋ 단어 추가</button>
+  </div>
+
+  <!-- SEARCH + TABLE -->
+  <div class="sec-hd">
+    <div class="sec-t" id="word-count-label">단어 목록</div>
+    <div class="search-wrap"><span class="search-ico">🔍</span><input class="search-inp" placeholder="단어 검색..." id="word-search" oninput="filterWords()"/></div>
+  </div>
+  <div class="tbl" id="word-tbl"></div>
+</div>
+
+<!-- ── PARENT: POINT MANAGEMENT ── -->
+<div class="pg" id="pg-points">
+  <div class="topbar">
+    <div><div class="pg-title">포인트 관리 🏆</div><div class="pg-sub">자녀에게 포인트를 적립하거나 내역을 확인하세요 · 1pt = 10원</div></div>
+    <button class="btn btn-ghost" onclick="loadPointsPage()">🔄 새로고침</button>
+  </div>
+  <div id="pts-children-section"></div>
+  <div class="sec-hd" style="margin-top:28px;"><div class="sec-t">전체 포인트 내역 (가족)</div></div>
+  <div class="tbl" id="all-pts-tbl"></div>
+</div>
+
+</main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="t-ico">✅</span><span id="t-msg"></span></div>
+
+<script>
+// ════════════════════════════════════════════════
+//  SUPABASE INIT
+// ════════════════════════════════════════════════
+const SUPA_URL  = 'https://uvtedgyjzadcedodsrhd.supabase.co';
+const SUPA_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV2dGVkZ3lqemFkY2Vkb2RzcmhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2ODk1NjcsImV4cCI6MjA4ODI2NTU2N30.CEOycadOMMwfPNXfzrJfR_GdpqFNTPNuowvRcYxnweI';
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+let currentUser   = null; // supabase auth user
+let currentProfile= null; // wv_profiles row
+let allWords      = [];   // family words
+let fcCards       = [];   // flashcard deck
+let fcIdx         = 0;
+let fcFlipped     = false;
+let fcPtsToday    = 0;    // points from flashcard today
+const FC_MAX_PTS  = 15;
+const QUIZ_MAX    = 5;
+let quizDoneToday = 0;
+let quizQueue     = [];
+let quizIdx       = 0;
+let quizAnswered  = false;
+let quizSessionPts= 0;
+let selectedRole  = 'parent';
+let selectedEmoji = '🧒';
+let totalPoints   = 0;
+let todayPoints   = 0;
+let childrenList  = []; // for parent
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+const SETUP_SQL = `-- WordVault 테이블 생성 (최초 1회)
+CREATE TABLE IF NOT EXISTS wv_profiles (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'child' CHECK (role IN ('parent','child')),
+  family_id UUID,
+  emoji TEXT DEFAULT '🧒',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS wv_words (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  family_id UUID NOT NULL,
+  english TEXT NOT NULL,
+  korean TEXT NOT NULL,
+  phonetic TEXT DEFAULT '',
+  example TEXT DEFAULT '',
+  difficulty TEXT DEFAULT 'medium' CHECK (difficulty IN ('easy','medium','hard')),
+  created_by UUID,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS wv_quiz_logs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL,
+  word_id UUID,
+  word_english TEXT,
+  word_korean TEXT,
+  is_correct BOOLEAN DEFAULT FALSE,
+  points_earned INT DEFAULT 0,
+  logged_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS wv_fc_logs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL,
+  word_id UUID,
+  word_english TEXT,
+  grade TEXT DEFAULT 'good',
+  points_earned INT DEFAULT 0,
+  logged_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS wv_point_logs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID NOT NULL,
+  points INT NOT NULL,
+  reason TEXT DEFAULT '',
+  source TEXT DEFAULT 'manual' CHECK (source IN ('quiz','flashcard','manual','reset')),
+  added_by UUID,
+  added_by_name TEXT DEFAULT '',
+  logged_at TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE wv_profiles   DISABLE ROW LEVEL SECURITY;
+ALTER TABLE wv_words      DISABLE ROW LEVEL SECURITY;
+ALTER TABLE wv_quiz_logs  DISABLE ROW LEVEL SECURITY;
+ALTER TABLE wv_fc_logs    DISABLE ROW LEVEL SECURITY;
+ALTER TABLE wv_point_logs DISABLE ROW LEVEL SECURITY;`;
+
+async function tablesExist() {
+  try {
+    const { error } = await sb.from('wv_profiles').select('id').limit(1);
+    // 테이블 없으면 error.code === 'PGRST200' 또는 status 404/42P01
+    if (!error) return true;
+    const code = error.code || '';
+    const msg  = (error.message || '').toLowerCase();
+    // 테이블 미존재 에러만 false, 나머지(네트워크 등)는 true로 통과
+    if (code === 'PGRST200' || code === '42P01' || msg.includes('does not exist') || msg.includes('relation')) return false;
+    return true; // 다른 에러면 테이블은 있는 것
+  } catch {
+    return true; // 네트워크 오류 등은 무시하고 통과
+  }
+}
+
+function copySetupSQL() {
+  navigator.clipboard.writeText(SETUP_SQL).then(() => {
+    const btn = event.target;
+    btn.textContent = '✅ 복사됨!';
+    btn.style.background = 'var(--mint)';
+    setTimeout(() => { btn.textContent = '📋 SQL 복사'; btn.style.background = 'var(--sky)'; }, 2500);
+  });
+}
+
+async function checkSetupDone() {
+  const ok = await tablesExist();
+  if (ok) {
+    document.getElementById('s-setup').classList.remove('on');
+    showLogin();
+  } else {
+    const el = document.getElementById('setup-err');
+    el.style.display = 'block';
+    el.textContent = '⚠️ 테이블이 아직 없어요. SQL을 복사 → Supabase SQL 편집기에 붙여넣기 → ▶ 실행 후 다시 클릭하세요.';
+  }
+}
+
+async function init() {
+  // 테이블 존재 여부 먼저 확인
+  const ready = await tablesExist();
+  if (!ready) {
+    hide('loading');
+    document.getElementById('s-setup').classList.add('on');
+    return;
+  }
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    await loadProfile();
+    if (currentProfile) enterApp();
+    else { hide('loading'); showLogin(); }
+  } else {
+    hide('loading'); showLogin();
+  }
+}
+
+function showLogin() {
+  document.getElementById('s-login').classList.add('on');
+}
+
+function hide(id){ document.getElementById(id).style.display='none'; }
+
+// ════════════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════════════
+function switchAuth(mode) {
+  const isLogin = mode==='login';
+  document.getElementById('form-login').style.display = isLogin?'block':'none';
+  document.getElementById('form-signup').style.display= isLogin?'none':'block';
+  document.getElementById('tab-login').classList.toggle('on', isLogin);
+  document.getElementById('tab-signup').classList.toggle('on', !isLogin);
+  document.getElementById('auth-switch').innerHTML = isLogin
+    ? '계정이 없으신가요? <a onclick="switchAuth(\'signup\')">회원가입 →</a>'
+    : '이미 계정이 있으신가요? <a onclick="switchAuth(\'login\')">로그인 →</a>';
+  showErr('');
+}
+
+function pickRole(r) {
+  selectedRole = r;
+  document.getElementById('ro-parent').classList.toggle('on', r==='parent');
+  document.getElementById('ro-child').classList.toggle('on', r==='child');
+  document.getElementById('fl-fcode').style.display = r==='child' ? 'block' : 'none';
+  // default emoji
+  if(r==='parent'){
+    selectedEmoji='👩';
+    document.querySelectorAll('.emoji-pick').forEach(e=>{e.classList.remove('on');if(e.textContent==='👩')e.classList.add('on');});
+  } else {
+    selectedEmoji='🧒';
+    document.querySelectorAll('.emoji-pick').forEach(e=>{e.classList.remove('on');if(e.textContent==='🧒')e.classList.add('on');});
+  }
+}
+
+function pickEmoji(el, emoji) {
+  selectedEmoji = emoji;
+  document.querySelectorAll('.emoji-pick').forEach(e=>e.classList.remove('on'));
+  el.classList.add('on');
+}
+
+function showErr(msg) {
+  const el = document.getElementById('auth-err');
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pw    = document.getElementById('l-pw').value;
+  if(!email||!pw){ showErr('이메일과 비밀번호를 입력하세요.'); return; }
+  showErr('');
+  document.getElementById('s-login').style.opacity='.6';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+  document.getElementById('s-login').style.opacity='1';
+  if (error) { showErr(error.message); return; }
+  currentUser = data.user;
+  await loadProfile();
+  if (currentProfile) {
+    document.getElementById('s-login').classList.remove('on');
+    enterApp();
+  } else {
+    showErr('프로필을 찾을 수 없습니다. 다시 가입해주세요.');
+  }
+}
+
+async function doSignup() {
+  const name  = document.getElementById('s-name').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  const pw    = document.getElementById('s-pw').value;
+  const fcode = document.getElementById('s-fcode').value.trim();
+  if(!name||!email||!pw){ showErr('모든 필수 항목을 입력하세요.'); return; }
+  if(pw.length<6){ showErr('비밀번호는 6자 이상이어야 합니다.'); return; }
+  if(selectedRole==='child'&&!fcode){ showErr('부모님의 가족 코드를 입력하세요.'); return; }
+  showErr('');
+  document.getElementById('s-login').style.opacity='.6';
+
+  // Verify family code if child
+  if(selectedRole==='child') {
+    const { data: parentCheck } = await sb.from('wv_profiles').select('id,role').eq('id',fcode).single();
+    if(!parentCheck || parentCheck.role!=='parent') {
+      document.getElementById('s-login').style.opacity='1';
+      showErr('유효하지 않은 가족 코드입니다. 부모님께 다시 확인해주세요.');
+      return;
+    }
+  }
+
+  const { data, error } = await sb.auth.signUp({ email, password: pw });
+  document.getElementById('s-login').style.opacity='1';
+  if (error) { showErr(error.message); return; }
+
+  const uid = data.user.id;
+  const family_id = selectedRole==='parent' ? uid : fcode;
+  const { error: pe } = await sb.from('wv_profiles').insert({
+    id: uid, name, role: selectedRole, family_id, emoji: selectedEmoji
+  });
+  if(pe){ showErr('프로필 저장 오류: '+pe.message); return; }
+
+  toast('✅',`환영합니다, ${name}님! 이메일 인증 후 로그인해주세요.`);
+  switchAuth('login');
+  document.getElementById('l-email').value = email;
+}
+
+async function doLogout() {
+  await sb.auth.signOut();
+  currentUser=null; currentProfile=null; allWords=[];
+  document.getElementById('s-app').classList.remove('on');
+  document.getElementById('s-login').classList.add('on');
+  switchAuth('login');
+}
+
+async function loadProfile() {
+  if(!currentUser) return;
+  const { data } = await sb.from('wv_profiles').select('*').eq('id', currentUser.id).single();
+  currentProfile = data;
+}
+
+// ════════════════════════════════════════════════
+//  ENTER APP
+// ════════════════════════════════════════════════
+async function checkMonthlyReset() {
+  // wv_point_logs 에 source='reset' 인 레코드로 리셋 이력 관리
+  const currentMonth = new Date().toISOString().slice(0, 7); // "YYYY-MM"
+  const fid = currentProfile.family_id;
+
+  // 이번 달에 이미 리셋했는지 확인
+  const { data: resetLog } = await sb.from('wv_point_logs')
+    .select('id')
+    .eq('user_id', fid)          // family_id 를 user_id 로 재활용 (리셋 마커)
+    .eq('source', 'reset')
+    .gte('logged_at', currentMonth + '-01T00:00:00')
+    .limit(1);
+
+  if (resetLog && resetLog.length > 0) return; // 이미 리셋됨
+
+  // 이전 달 포인트 로그가 있는지 확인
+  const prevMonth = new Date();
+  prevMonth.setMonth(prevMonth.getMonth() - 1);
+  const prevStr = prevMonth.toISOString().slice(0, 7);
+
+  // 가족 전체 자녀 목록
+  const { data: children } = await sb.from('wv_profiles').select('id').eq('family_id', fid).eq('role','child');
+  if (!children || !children.length) return;
+
+  const childIds = children.map(c => c.id);
+  const { data: oldLogs } = await sb.from('wv_point_logs')
+    .select('id').in('user_id', childIds)
+    .lt('logged_at', currentMonth + '-01T00:00:00')
+    .limit(1);
+
+  if (!oldLogs || !oldLogs.length) return; // 이전 포인트 없음
+
+  // 리셋 실행: 이전 달 이전 로그 삭제
+  await sb.from('wv_point_logs').delete()
+    .in('user_id', childIds)
+    .lt('logged_at', currentMonth + '-01T00:00:00');
+
+  // 리셋 마커 기록
+  await sb.from('wv_point_logs').insert({
+    user_id: fid, points: 0,
+    reason: `${prevStr} 월 포인트 리셋`,
+    source: 'reset',
+    logged_at: new Date().toISOString()
+  });
+
+  toast('🔄', `${prevStr} 포인트가 리셋되었습니다. 새 달 시작!`);
+}
+
+async function enterApp() {
+  document.getElementById('loading').style.display='none';
+  document.getElementById('s-app').classList.add('on');
+
+  document.getElementById('sb-av').textContent = currentProfile.emoji;
+  document.getElementById('sb-un').textContent = currentProfile.name;
+  document.getElementById('sb-ur').textContent = currentProfile.role==='parent'?'부모님':'학생';
+  document.getElementById('sb-pts-box').style.display = currentProfile.role==='parent'?'none':'block';
+
+  buildSidebar();
+
+  // 월간 리셋 체크 (부모 계정 기준)
+  if(currentProfile.role==='parent') await checkMonthlyReset();
+
+  if(currentProfile.role==='parent') {
+    document.getElementById('family-code-display').textContent = currentProfile.family_id;
+    await loadFamily();
+    await loadWords();
+    navTo('family');
+  } else {
+    await loadChildStats();
+    await loadWords();
+    navTo('dashboard');
+  }
+}
+
+function buildSidebar() {
+  const nav = document.getElementById('sb-nav');
+  if(currentProfile.role==='parent') {
+    nav.innerHTML = `
+      <div class="sb-sec">메뉴</div>
+      <button class="sbi" onclick="navTo('family',this)"><span class="sbi-icon">👨‍👩‍👧</span>가족 현황</button>
+      <button class="sbi" onclick="navTo('words',this)"><span class="sbi-icon">📚</span>단어 관리</button>
+      <button class="sbi" onclick="navTo('points',this)"><span class="sbi-icon">🏆</span>포인트 관리</button>
+    `;
+  } else {
+    nav.innerHTML = `
+      <div class="sb-sec">메뉴</div>
+      <button class="sbi" onclick="navTo('dashboard',this)"><span class="sbi-icon">🏠</span>대시보드</button>
+      <button class="sbi" onclick="navTo('flash',this)"><span class="sbi-icon">🃏</span>플래시카드</button>
+      <button class="sbi" onclick="navTo('quiz',this)"><span class="sbi-icon">🎯</span>퀴즈</button>
+      <button class="sbi" onclick="navTo('mypts',this)"><span class="sbi-icon">💰</span>내 포인트</button>
+    `;
+  }
+}
+
+function navTo(id, el) {
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  document.querySelectorAll('.sbi').forEach(s=>s.classList.remove('on'));
+  if(el) el.classList.add('on');
+  else {
+    document.querySelectorAll('.sbi').forEach(s=>{
+      if(s.getAttribute('onclick')&&s.getAttribute('onclick').includes("'"+id+"'")) s.classList.add('on');
+    });
+  }
+
+  if(id==='dashboard') refreshDashboard();
+  if(id==='flash') initFC();
+  if(id==='quiz') initQuiz();
+  if(id==='mypts') loadMyPoints();
+  if(id==='family') loadFamily();
+  if(id==='words') { renderWordTable(); }
+  if(id==='points') loadPointsPage();
+}
+
+// ════════════════════════════════════════════════
+//  WORDS
+// ════════════════════════════════════════════════
+async function loadWords() {
+  const fid = currentProfile.family_id;
+  const { data } = await sb.from('wv_words').select('*').eq('family_id', fid).order('created_at',{ascending:false});
+  allWords = data || [];
+  renderWordTable();
+  renderDashWords();
+  updateWordSub();
+}
+
+function updateWordSub() {
+  document.getElementById('word-sub').textContent = `총 ${allWords.length}개의 단어`;
+  document.getElementById('word-count-label').textContent = `단어 목록 (총 ${allWords.length}개)`;
+  document.getElementById('d-word-cnt').textContent = allWords.length;
+}
+
+function diffBadge(d){ return d==='easy'?'<span class="badge b-e">쉬움</span>':d==='hard'?'<span class="badge b-h">어려움</span>':'<span class="badge b-m">보통</span>'; }
+
+function renderWordTable(words) {
+  const list = words||allWords;
+  const tbl = document.getElementById('word-tbl');
+  if(!tbl) return;
+  if(!list.length){ tbl.innerHTML='<div class="empty"><div class="empty-ico">📭</div><div class="empty-t">등록된 단어가 없습니다</div><div class="empty-s">위에서 단어를 추가해주세요</div></div>'; return; }
+  const isParent = currentProfile.role==='parent';
+  const head = `<div class="tbl-hd wt-hd"><span>#</span><span>영어</span><span>한국어</span><span>발음</span><span>난이도</span><span></span></div>`;
+  const rows = list.map((w,i)=>`
+    <div class="tbl-row wt-row">
+      <span class="wt-num">${String(i+1).padStart(3,'0')}</span>
+      <span class="tw-en">${w.english}</span>
+      <span class="tw-ko">${w.korean}</span>
+      <span style="font-size:12px;color:var(--ink3);font-style:italic;">${w.phonetic||''}</span>
+      <span>${diffBadge(w.difficulty)}</span>
+      <span><div class="row-acts">${isParent?`<button class="ibtn" onclick="deleteWord('${w.id}',event)" title="삭제">🗑️</button>`:''}  </div></span>
+    </div>`).join('');
+  tbl.innerHTML = head+rows;
+}
+
+function renderDashWords() {
+  const tbl = document.getElementById('dash-word-tbl');
+  if(!tbl) return;
+  const list = allWords.slice(0,8);
+  if(!list.length){ tbl.innerHTML='<div class="empty"><div class="empty-ico">📭</div><div class="empty-t">단어가 없습니다</div><div class="empty-s">부모님이 단어를 추가해야 학습할 수 있어요</div></div>'; return; }
+  const head = `<div class="tbl-hd" style="grid-template-columns:32px 1fr 1fr 80px;"><span>#</span><span>영어</span><span>한국어</span><span>난이도</span></div>`;
+  const rows = list.map((w,i)=>`<div class="tbl-row" style="grid-template-columns:32px 1fr 1fr 80px;"><span class="wt-num">${String(i+1).padStart(3,'0')}</span><span class="tw-en">${w.english}</span><span class="tw-ko">${w.korean}</span><span>${diffBadge(w.difficulty)}</span></div>`).join('');
+  tbl.innerHTML=head+rows;
+}
+
+function filterWords() {
+  const q = document.getElementById('word-search').value.toLowerCase();
+  const filtered = allWords.filter(w=>w.english.toLowerCase().includes(q)||w.korean.includes(q));
+  renderWordTable(filtered);
+}
+
+async function addWord() {
+  const en = document.getElementById('w-en').value.trim();
+  const ko = document.getElementById('w-ko').value.trim();
+  if(!en||!ko){ toast('⚠️','영어 단어와 한국어 뜻을 입력하세요.'); return; }
+  const { data, error } = await sb.from('wv_words').insert({
+    family_id: currentProfile.family_id,
+    english: en, korean: ko,
+    phonetic: document.getElementById('w-ph').value.trim(),
+    example:  document.getElementById('w-ex').value.trim(),
+    difficulty: document.getElementById('w-diff').value,
+    created_by: currentProfile.id
+  }).select().single();
+  if(error){ toast('❌','오류: '+error.message); return; }
+  allWords.unshift(data);
+  ['w-en','w-ko','w-ph','w-ex'].forEach(id=>document.getElementById(id).value='');
+  renderWordTable();
+  updateWordSub();
+  toast('✅',`"${en}" 단어가 추가되었습니다!`);
+}
+
+async function deleteWord(id, e) {
+  e.stopPropagation();
+  if(!confirm('이 단어를 삭제할까요?')) return;
+  const { error } = await sb.from('wv_words').delete().eq('id', id);
+  if(error){ toast('❌','오류: '+error.message); return; }
+  allWords = allWords.filter(w=>w.id!==id);
+  renderWordTable();
+  renderDashWords();
+  updateWordSub();
+  toast('🗑️','단어가 삭제되었습니다.');
+}
+
+// ════════════════════════════════════════════════
+//  CHILD STATS
+// ════════════════════════════════════════════════
+async function loadChildStats() {
+  const uid = currentProfile.id;
+  const today = new Date().toISOString().slice(0,10);
+
+  // total + today points
+  const { data: ptData } = await sb.from('wv_point_logs').select('points,logged_at').eq('user_id', uid);
+  totalPoints = (ptData||[]).reduce((s,r)=>s+r.points,0);
+  todayPoints = (ptData||[]).filter(r=>r.logged_at.slice(0,10)===today).reduce((s,r)=>s+r.points,0);
+
+  // quiz done today
+  const { data: qData } = await sb.from('wv_quiz_logs').select('id').eq('user_id', uid).gte('logged_at', today+'T00:00:00');
+  quizDoneToday = (qData||[]).length;
+
+  // fc pts today
+  const { data: fcData } = await sb.from('wv_fc_logs').select('points_earned').eq('user_id', uid).gte('logged_at', today+'T00:00:00');
+  fcPtsToday = (fcData||[]).reduce((s,r)=>s+r.points_earned,0);
+
+  updateSidebarPts();
+}
+
+function updateSidebarPts() {
+  document.getElementById('sb-pts-val').textContent = totalPoints;
+  document.getElementById('sb-pts-won').textContent = `= ${(totalPoints*10).toLocaleString()}원`;
+  document.getElementById('sb-pts-today').textContent = `오늘 +${todayPoints}pts 획득`;
+}
+
+async function refreshDashboard() {
+  await loadChildStats();
+  document.getElementById('d-quiz-done').textContent = quizDoneToday;
+  document.getElementById('d-fc-pts').textContent = fcPtsToday;
+  document.getElementById('d-total-pts').textContent = totalPoints;
+  document.getElementById('d-won-val').textContent = `= ${(totalPoints*10).toLocaleString()}원`;
+  document.getElementById('dash-uname').textContent = currentProfile.name;
+  renderDashWords();
+}
+
+// ════════════════════════════════════════════════
+//  FLASHCARD
+// ════════════════════════════════════════════════
+function initFC() {
+  fcCards = [...allWords]; fcIdx=0; fcFlipped=false;
+  updateFCDisplay();
+}
+
+function shuffleFC() {
+  fcCards = [...allWords].sort(()=>Math.random()-.5); fcIdx=0; fcFlipped=false;
+  updateFCDisplay(); toast('🔀','카드가 섞였습니다!');
+}
+
+function updateFCDisplay() {
+  if(!fcCards.length){ return; }
+  const c = fcCards[fcIdx];
+  document.getElementById('fc-word').textContent = c.english;
+  document.getElementById('fc-ph').textContent   = c.phonetic||'';
+  document.getElementById('fc-mean').textContent  = c.korean;
+  document.getElementById('fc-ex').textContent   = c.example ? `"${c.example}"` : '';
+  document.getElementById('fc-cnt').textContent  = `${fcIdx+1} / ${fcCards.length}`;
+  document.getElementById('fc-prog').style.width = `${((fcIdx+1)/fcCards.length)*100}%`;
+  fcFlipped = false;
+  document.getElementById('fc-flip').classList.remove('flipped');
+  document.getElementById('fc-btns').style.display='none';
+  document.getElementById('fc-skip-btn').style.display='inline-block';
+  updateFCPtsBadge();
+}
+
+function updateFCPtsBadge() {
+  const rem = Math.max(0, FC_MAX_PTS - fcPtsToday);
+  document.getElementById('fc-pts-badge').textContent = `오늘 플래시카드 포인트: ${fcPtsToday} / ${FC_MAX_PTS}pts (남은 한도: ${rem}pts)`;
+}
+
+function flipFC() {
+  fcFlipped = !fcFlipped;
+  document.getElementById('fc-flip').classList.toggle('flipped', fcFlipped);
+  if(fcFlipped){
+    document.getElementById('fc-btns').style.display='flex';
+    document.getElementById('fc-skip-btn').style.display='none';
+  }
+}
+
+async function fcNext(grade) {
+  let pts = 0;
+  if(grade!=='skip'&&grade!=='again') {
+    pts = grade==='good' ? 3 : 1;
+    const canEarn = Math.min(pts, FC_MAX_PTS - fcPtsToday);
+    if(canEarn > 0) {
+      pts = canEarn;
+      fcPtsToday += pts;
+      totalPoints += pts;
+      todayPoints += pts;
+      updateSidebarPts();
+      // log fc
+      const c = fcCards[fcIdx];
+      await sb.from('wv_fc_logs').insert({user_id:currentProfile.id,word_id:c.id,word_english:c.english,grade,points_earned:pts});
+      await sb.from('wv_point_logs').insert({user_id:currentProfile.id,points:pts,reason:`플래시카드 - ${c.english}`,source:'flashcard',added_by:currentProfile.id,added_by_name:currentProfile.name});
+      if(grade==='good') toast('🌟',`+${pts}pts! 알았어요!`);
+      else toast('💪',`+${pts}pts! 조금 더 연습해봐요!`);
+    } else if(fcPtsToday >= FC_MAX_PTS) {
+      toast('⚠️','오늘 플래시카드 포인트 한도(15pts)에 도달했습니다!');
+      pts = 0;
+    }
+  }
+  fcIdx = (fcIdx+1) % fcCards.length;
+  updateFCDisplay();
+}
+
+// ════════════════════════════════════════════════
+//  QUIZ
+// ════════════════════════════════════════════════
+async function initQuiz() {
+  await loadChildStats();
+  renderDots();
+  quizAnswered = false;
+  document.getElementById('q-next-btn').style.display='none';
+  document.getElementById('q-fb').style.display='none';
+
+  if(quizDoneToday >= QUIZ_MAX) {
+    document.getElementById('quiz-done-card').style.display='block';
+    document.getElementById('quiz-active').style.display='none';
+    document.getElementById('qdc-pts').textContent = `+${quizSessionPts}pts`;
+    document.getElementById('qdc-won').textContent = `= ${(quizSessionPts*10).toLocaleString()}원`;
+    return;
+  }
+  document.getElementById('quiz-done-card').style.display='none';
+  document.getElementById('quiz-active').style.display='block';
+
+  if(!quizQueue.length || quizIdx >= quizQueue.length) {
+    quizQueue = buildQuizQueue();
+    quizIdx = 0;
+    quizSessionPts = 0;
+  }
+  renderQuizQ();
+}
+
+function buildQuizQueue() {
+  const rem = QUIZ_MAX - quizDoneToday;
+  return [...allWords].sort(()=>Math.random()-.5).slice(0, rem);
+}
+
+function renderDots() {
+  const c = document.getElementById('dl-dots'); c.innerHTML='';
+  for(let i=0;i<QUIZ_MAX;i++){
+    const d=document.createElement('div'); d.className='dl-dot';
+    if(i<quizDoneToday){d.classList.add('done');d.textContent='✓';}
+    else d.textContent=i+1;
+    c.appendChild(d);
+  }
+  const rem = QUIZ_MAX-quizDoneToday;
+  document.getElementById('dl-remain').textContent = rem>0?`남은 횟수: ${rem}회`:'오늘 퀴즈 완료!';
+}
+
+function renderQuizQ() {
+  if(quizIdx>=quizQueue.length) {
+    quizDoneToday += quizQueue.length;
+    document.getElementById('quiz-done-card').style.display='block';
+    document.getElementById('quiz-active').style.display='none';
+    document.getElementById('qdc-pts').textContent = `+${quizSessionPts}pts`;
+    document.getElementById('qdc-won').textContent = `= ${(quizSessionPts*10).toLocaleString()}원`;
+    renderDots(); buildSidebar();
+    return;
+  }
+  const q = quizQueue[quizIdx];
+  document.getElementById('qq-n').textContent = `문제 ${quizDoneToday+quizIdx+1} / ${QUIZ_MAX}`;
+  document.getElementById('qq-w').textContent = q.english;
+  document.getElementById('qq-ph').textContent = q.phonetic||'';
+  quizAnswered=false;
+  document.getElementById('q-fb').style.display='none';
+  document.getElementById('q-next-btn').style.display='none';
+
+  const correct = q.korean;
+  const others = allWords.filter(w=>w.id!==q.id).sort(()=>Math.random()-.5).slice(0,3).map(w=>w.korean);
+  const opts = [correct,...others].sort(()=>Math.random()-.5);
+
+  const oc = document.getElementById('q-opts'); oc.innerHTML='';
+  opts.forEach(opt=>{
+    const b=document.createElement('button'); b.className='qopt'; b.textContent=opt;
+    b.onclick=()=>answerQuiz(b, opt===correct, correct, oc, q);
+    oc.appendChild(b);
+  });
+}
+
+async function answerQuiz(btn, isCorrect, correct, oc, word) {
+  if(quizAnswered) return;
+  quizAnswered=true;
+  oc.querySelectorAll('.qopt').forEach(b=>{ if(b.textContent===correct) b.classList.add('rev'); });
+  const fb=document.getElementById('q-fb');
+
+  let pts=0;
+  if(isCorrect){ btn.classList.add('ok'); pts=3; quizSessionPts+=pts; fb.textContent='🎉 정답! +3pts'; fb.className='q-fb good'; toast('🎉','정답! +3pts!'); }
+  else { btn.classList.add('no'); fb.textContent=`❌ 오답! 정답: ${correct}`; fb.className='q-fb bad'; toast('❌','오답입니다..'); }
+  fb.style.display='block';
+
+  // mark dot
+  const dotIdx = quizDoneToday+quizIdx;
+  const dot=document.getElementById('dl-dots').children[dotIdx];
+  if(dot){ dot.classList.add(isCorrect?'right':'wrong'); dot.textContent=isCorrect?'✓':'✗'; }
+
+  // save logs
+  await sb.from('wv_quiz_logs').insert({user_id:currentProfile.id,word_id:word.id,word_english:word.english,word_korean:word.korean,is_correct:isCorrect,points_earned:pts});
+  if(pts>0) {
+    totalPoints+=pts; todayPoints+=pts; updateSidebarPts();
+    await sb.from('wv_point_logs').insert({user_id:currentProfile.id,points:pts,reason:`퀴즈 정답 - ${word.english}`,source:'quiz',added_by:currentProfile.id,added_by_name:currentProfile.name});
+  }
+
+  quizIdx++;
+  document.getElementById('q-next-btn').style.display='inline-flex';
+}
+
+function quizNextQ() { renderQuizQ(); }
+
+// ════════════════════════════════════════════════
+//  MY POINTS (child)
+// ════════════════════════════════════════════════
+async function loadMyPoints() {
+  const uid = currentProfile.id;
+  const today = new Date().toISOString().slice(0,10);
+  const { data } = await sb.from('wv_point_logs').select('*').eq('user_id', uid).order('logged_at',{ascending:false});
+  const logs = data||[];
+  totalPoints = logs.reduce((s,r)=>s+r.points,0);
+  todayPoints = logs.filter(r=>r.logged_at.slice(0,10)===today).reduce((s,r)=>s+r.points,0);
+  updateSidebarPts();
+
+  document.getElementById('mph-total').textContent = totalPoints;
+  document.getElementById('mph-won').textContent   = `= ${(totalPoints*10).toLocaleString()}원`;
+  document.getElementById('mph-today').textContent = `+${todayPoints}pts`;
+
+  const tbl = document.getElementById('mypts-tbl');
+  if(!logs.length){ tbl.innerHTML='<div class="empty"><div class="empty-ico">🏆</div><div class="empty-t">아직 포인트 내역이 없습니다</div><div class="empty-s">퀴즈와 플래시카드로 포인트를 모아보세요!</div></div>'; return; }
+
+  const srcLabel={'quiz':'퀴즈','flashcard':'플래시카드','manual':'부모님 적립'};
+  const srcClass={'quiz':'src-quiz','flashcard':'src-fc','manual':'src-manual'};
+  const head=`<div class="tbl-hd pt-hd"><span>날짜/시간</span><span>내용</span><span>출처</span><span>포인트</span><span>원 환산</span></div>`;
+  const rows=logs.map(r=>`
+    <div class="tbl-row pt-row">
+      <span style="font-size:12px;color:var(--ink2);font-weight:700;">${fmtDate(r.logged_at)}</span>
+      <span style="font-weight:700;">${r.reason||'-'}</span>
+      <span><span class="pt-src ${srcClass[r.source]||'src-manual'}">${srcLabel[r.source]||r.source}</span></span>
+      <span class="pt-pts pos">+${r.points}pts</span>
+      <span class="pt-won">+${(r.points*10).toLocaleString()}원</span>
+    </div>`).join('');
+  tbl.innerHTML=head+rows;
+}
+
+// ════════════════════════════════════════════════
+//  FAMILY (parent)
+// ════════════════════════════════════════════════
+let famChildData = []; // cached per-child stats
+let openStatCard = null; // which stat card is open
+
+async function loadFamily() {
+  const { data } = await sb.from('wv_profiles').select('*').eq('family_id', currentProfile.id).eq('role','child');
+  childrenList = data||[];
+
+  // clear detail panel
+  document.getElementById('fam-detail-panel').innerHTML = '';
+  openStatCard = null;
+
+  const grid = document.getElementById('fam-grid');
+  const statGrid = document.getElementById('fam-stat-grid');
+
+  if(!childrenList.length) {
+    statGrid.innerHTML = '';
+    grid.innerHTML='<div class="empty" style="grid-column:1/-1;"><div class="empty-ico">🧒</div><div class="empty-t">아직 연결된 자녀가 없습니다</div><div class="empty-s">자녀에게 위의 가족 코드를 알려주세요</div></div>';
+    return;
+  }
+
+  const today = new Date().toISOString().slice(0,10);
+
+  // gather all per-child data
+  famChildData = await Promise.all(childrenList.map(async child => {
+    const { data: ptAll }   = await sb.from('wv_point_logs').select('points,source,logged_at').eq('user_id', child.id);
+    const { data: qAll }    = await sb.from('wv_quiz_logs').select('is_correct,logged_at,word_english').eq('user_id', child.id);
+    const { data: fcAll }   = await sb.from('wv_fc_logs').select('grade,logged_at,word_english,points_earned').eq('user_id', child.id);
+
+    const totalPts   = (ptAll||[]).reduce((s,r)=>s+r.points,0);
+    const todayPts   = (ptAll||[]).filter(r=>r.logged_at.slice(0,10)===today).reduce((s,r)=>s+r.points,0);
+    const quizAll    = (qAll||[]);
+    const quizToday  = quizAll.filter(r=>r.logged_at.slice(0,10)===today).length;
+    const quizCorrect= quizAll.filter(r=>r.is_correct).length;
+    const quizRate   = quizAll.length ? Math.round(quizCorrect/quizAll.length*100) : 0;
+    const fcToday    = (fcAll||[]).filter(r=>r.logged_at.slice(0,10)===today).length;
+    const fcPts      = (fcAll||[]).filter(r=>r.logged_at.slice(0,10)===today).reduce((s,r)=>s+r.points_earned,0);
+
+    return { child, totalPts, todayPts, quizToday, quizAll: quizAll.length, quizRate, fcToday, fcPts };
+  }));
+
+  // ── Aggregate summary numbers ──
+  const totalChildCount = famChildData.length;
+  const sumPts       = famChildData.reduce((s,d)=>s+d.totalPts, 0);
+  const sumQuizToday = famChildData.reduce((s,d)=>s+d.quizToday, 0);
+  const avgRate      = famChildData.length ? Math.round(famChildData.reduce((s,d)=>s+d.quizRate,0)/famChildData.length) : 0;
+  const studiedToday = famChildData.filter(d=>d.quizToday>0||d.fcToday>0).length;
+
+  // ── Stat cards (top) ──
+  const statDefs = [
+    { id:'fsc-members', icon:'👨‍👩‍👧', label:'가족 구성원', val:`${totalChildCount}명`, sub:`자녀 ${totalChildCount}명`, key:'members' },
+    { id:'fsc-pts',     icon:'🏆',       label:'총 포인트 합산', val:`${sumPts}pts`, sub:`= ${(sumPts*10).toLocaleString()}원`, key:'pts' },
+    { id:'fsc-quiz',    icon:'🎯',       label:'오늘 퀴즈 합산', val:`${sumQuizToday}회`, sub:`${studiedToday}/${totalChildCount}명 학습`, key:'quiz' },
+    { id:'fsc-rate',    icon:'📊',       label:'퀴즈 정답률 평균', val:`${avgRate}%`, sub:'전체 퀴즈 기준', key:'rate' },
+  ];
+
+  statGrid.innerHTML = statDefs.map(s=>`
+    <div class="sc" id="${s.id}" onclick="toggleFamStat('${s.key}', '${s.id}')">
+      <span class="sc-arrow">▾</span>
+      <div class="sc-ico">${s.icon}</div>
+      <div class="sc-lbl">${s.label}</div>
+      <div class="sc-val">${s.val}</div>
+      <div class="sc-sub">${s.sub}</div>
+      <div class="sc-click-hint">클릭하면 자녀별 상세 보기</div>
+    </div>`).join('');
+
+  // ── Child overview cards ──
+  const maxPts = Math.max(...famChildData.map(d=>d.totalPts), 1);
+  const cards = famChildData.map(d=>{
+    const { child, totalPts, todayPts, quizToday, quizRate } = d;
+    const studiedNow = quizToday > 0 || d.fcToday > 0;
+    return `
+      <div class="child-ov-card">
+        <div class="coc-top">
+          <div class="coc-av" style="background:var(--gold-bg);">${child.emoji}</div>
+          <div>
+            <div class="coc-name">${child.name}</div>
+            <div class="coc-sub">오늘 학습: ${studiedNow?'✅ 완료':'⚠️ 미학습'}</div>
+          </div>
+        </div>
+        <div class="coc-stats">
+          <div class="cos"><div class="cos-val" style="color:var(--gold)">${totalPts}</div><div class="cos-lbl">총 포인트</div></div>
+          <div class="cos"><div class="cos-val">${allWords.length}</div><div class="cos-lbl">공유 단어</div></div>
+          <div class="cos"><div class="cos-val" style="color:var(--mint)">${quizToday}/${QUIZ_MAX}</div><div class="cos-lbl">오늘 퀴즈</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--ink2);font-weight:700;margin-bottom:8px;">💰 ${(totalPts*10).toLocaleString()}원 · 오늘 +${todayPts}pts · 정답률 ${quizRate}%</div>
+        <div class="coc-bar-w"><div class="coc-bar" style="width:${Math.min(100,quizToday/QUIZ_MAX*100)}%;background:var(--gold);"></div></div>
+      </div>`;
+  });
+  grid.innerHTML = cards.join('');
+}
+
+function toggleFamStat(key, cardId) {
+  const panel = document.getElementById('fam-detail-panel');
+
+  // if same card clicked again → close
+  if(openStatCard === key) {
+    panel.innerHTML = '';
+    openStatCard = null;
+    document.querySelectorAll('#fam-stat-grid .sc').forEach(c=>c.classList.remove('active'));
+    return;
+  }
+  openStatCard = key;
+  document.querySelectorAll('#fam-stat-grid .sc').forEach(c=>c.classList.remove('active'));
+  document.getElementById(cardId).classList.add('active');
+
+  let title = '', rows = '';
+  const maxVal = Math.max(...famChildData.map(d => getStatVal(d, key)), 1);
+
+  const rowsHtml = famChildData.map(d => {
+    const val = getStatVal(d, key);
+    const pct = Math.min(100, Math.round(val / maxVal * 100));
+    const { color, display, extra } = formatStatDisplay(d, key, val);
+    return `
+      <div class="fdp-row">
+        <div class="fdp-av">${d.child.emoji}</div>
+        <div class="fdp-name">${d.child.name}</div>
+        <div class="fdp-bar-wrap"><div class="fdp-bar" style="width:${pct}%;background:${color};"></div></div>
+        <div>
+          <div class="fdp-val" style="color:${color}">${display}</div>
+          <div class="fdp-won">${extra}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const titles = {
+    members: '👨‍👩‍👧 가족 구성원 상세',
+    pts:     '🏆 총 포인트 자녀별 비교',
+    quiz:    '🎯 오늘 퀴즈 횟수 자녀별',
+    rate:    '📊 전체 퀴즈 정답률 자녀별',
+  };
+
+  panel.innerHTML = `
+    <div class="fam-detail-panel">
+      <div class="fdp-header">
+        <span style="font-size:18px;">${titles[key].split(' ')[0]}</span>
+        <div class="fdp-title">${titles[key].slice(2)}</div>
+        <button class="fdp-close" onclick="toggleFamStat('${key}','fsc-${key==='members'?'members':key==='pts'?'pts':key==='quiz'?'quiz':'rate'}')">✕</button>
+      </div>
+      <div class="fdp-rows">${rowsHtml}</div>
+    </div>`;
+}
+
+function getStatVal(d, key) {
+  if(key === 'members') return d.quizAll + d.fcToday;
+  if(key === 'pts')     return d.totalPts;
+  if(key === 'quiz')    return d.quizToday;
+  if(key === 'rate')    return d.quizRate;
+  return 0;
+}
+
+function formatStatDisplay(d, key, val) {
+  if(key === 'pts')  return { color:'var(--gold)',  display:`${val}pts`, extra:`= ${(val*10).toLocaleString()}원` };
+  if(key === 'quiz') return { color:'var(--mint)',  display:`${val}회`,  extra:`목표 ${QUIZ_MAX}회 · 오늘 +${d.todayPts}pts` };
+  if(key === 'rate') return { color: val>=70?'var(--mint)':val>=50?'var(--gold)':'var(--rose)', display:`${val}%`, extra:`전체 ${d.quizAll}문제 응시` };
+  // members: show activity summary
+  return { color:'var(--sky)', display:`${d.quizToday}회 퀴즈`, extra:`플래시카드 오늘 ${d.fcToday}회 · +${d.todayPts}pts` };
+}
+
+// ════════════════════════════════════════════════
+//  POINT MANAGEMENT (parent)
+// ════════════════════════════════════════════════
+async function loadPointsPage() {
+  // re-load children
+  const { data } = await sb.from('wv_profiles').select('*').eq('family_id',currentProfile.id).eq('role','child');
+  childrenList = data||[];
+
+  // render add-points section per child
+  const sec = document.getElementById('pts-children-section');
+  if(!childrenList.length){ sec.innerHTML='<div class="empty"><div class="empty-ico">🧒</div><div class="empty-t">연결된 자녀가 없습니다</div></div>'; }
+  else {
+    const childCards = await Promise.all(childrenList.map(async child=>{
+      const { data: ptData } = await sb.from('wv_point_logs').select('points').eq('user_id',child.id);
+      const pts = (ptData||[]).reduce((s,r)=>s+r.points,0);
+      return `
+        <div class="child-pts-card">
+          <div class="cpc-top">
+            <div class="cpc-av">${child.emoji}</div>
+            <div>
+              <div class="cpc-name">${child.name}</div>
+              <div class="cpc-pts">현재 ${pts}pts = ${(pts*10).toLocaleString()}원</div>
+            </div>
+          </div>
+          <div class="cpc-add">
+            <input class="pts-inp" type="number" id="pts-amt-${child.id}" placeholder="포인트" min="1"/>
+            <input class="reason-inp" id="pts-reason-${child.id}" placeholder="이유 (예: 심부름 잘 함, 책 읽기 완료)"/>
+            <button class="btn btn-gold" onclick="addManualPoints('${child.id}','${child.name}')">포인트 적립</button>
+          </div>
+        </div>`;
+    }));
+    sec.innerHTML = childCards.join('');
+  }
+
+  // all point logs for family
+  const allChildIds = childrenList.map(c=>c.id);
+  let allLogs = [];
+  if(allChildIds.length) {
+    const { data: logs } = await sb.from('wv_point_logs').select('*').in('user_id', allChildIds).order('logged_at',{ascending:false}).limit(100);
+    allLogs = logs||[];
+  }
+  const tbl = document.getElementById('all-pts-tbl');
+  if(!allLogs.length){ tbl.innerHTML='<div class="empty"><div class="empty-ico">📋</div><div class="empty-t">포인트 내역이 없습니다</div></div>'; return; }
+
+  const childNameMap = Object.fromEntries(childrenList.map(c=>[c.id,c.name]));
+  const srcLabel={'quiz':'퀴즈','flashcard':'플래시카드','manual':'수동 적립'};
+  const srcClass={'quiz':'src-quiz','flashcard':'src-fc','manual':'src-manual'};
+  const head=`<div class="tbl-hd" style="grid-template-columns:100px 90px 1fr 80px 80px 100px;"><span>날짜</span><span>자녀</span><span>내용</span><span>출처</span><span>포인트</span><span>원 환산</span></div>`;
+  const rows=allLogs.map(r=>`
+    <div class="tbl-row" style="grid-template-columns:100px 90px 1fr 80px 80px 100px;">
+      <span style="font-size:11px;color:var(--ink2);font-weight:700;">${fmtDate(r.logged_at)}</span>
+      <span style="font-weight:800;">${childNameMap[r.user_id]||'?'}</span>
+      <span style="font-weight:700;">${r.reason||'-'}</span>
+      <span><span class="pt-src ${srcClass[r.source]||'src-manual'}">${srcLabel[r.source]||r.source}</span></span>
+      <span class="pt-pts pos">+${r.points}pts</span>
+      <span class="pt-won">+${(r.points*10).toLocaleString()}원</span>
+    </div>`).join('');
+  tbl.innerHTML=head+rows;
+}
+
+async function addManualPoints(childId, childName) {
+  const amtEl = document.getElementById(`pts-amt-${childId}`);
+  const reasonEl = document.getElementById(`pts-reason-${childId}`);
+  const amt = parseInt(amtEl.value);
+  const reason = reasonEl.value.trim();
+  if(!amt||amt<1){ toast('⚠️','포인트 수를 입력하세요.'); return; }
+  const { error } = await sb.from('wv_point_logs').insert({
+    user_id: childId, points: amt,
+    reason: reason || '부모님 포인트 적립',
+    source: 'manual',
+    added_by: currentProfile.id,
+    added_by_name: currentProfile.name
+  });
+  if(error){ toast('❌','오류: '+error.message); return; }
+  amtEl.value=''; reasonEl.value='';
+  toast('🏆',`${childName}에게 ${amt}pts (${(amt*10).toLocaleString()}원) 적립!`);
+  loadPointsPage();
+}
+
+function copyFamilyCode() {
+  const code = currentProfile.family_id;
+  navigator.clipboard.writeText(code).then(()=>toast('📋','가족 코드가 복사되었습니다!'));
+}
+
+// ════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════
+function fmtDate(iso) {
+  const d = new Date(iso);
+  const today = new Date();
+  const isToday = d.toDateString()===today.toDateString();
+  const mm=String(d.getMonth()+1).padStart(2,'0');
+  const dd=String(d.getDate()).padStart(2,'0');
+  const hh=String(d.getHours()).padStart(2,'0');
+  const mn=String(d.getMinutes()).padStart(2,'0');
+  return isToday ? `오늘 ${hh}:${mn}` : `${mm}/${dd} ${hh}:${mn}`;
+}
+
+let toastTimer;
+function toast(icon, msg) {
+  const t=document.getElementById('toast');
+  document.getElementById('t-ico').textContent=icon;
+  document.getElementById('t-msg').textContent=msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('on'),2800);
+}
+
+// ════════════════════════════════════════════════
+//  START
+// ════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>

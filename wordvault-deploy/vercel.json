@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/demo", "destination": "/wordvault-demo.html" }
+  ]
+}
